@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apply for Service</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <div class="container my-5">
+    <h2 class="mb-4">Apply for Service</h2>
+
+    <!-- Flash Messages -->
+    <% if (success && success.length > 0) { %>
+      <div class="alert alert-success"><%= success %></div>
+    <% } %>
+    <% if (error && error.length > 0) { %>
+      <div class="alert alert-danger"><%= error %></div>
+    <% } %>
+
+    <form id="applyForm" action="/dashboard/citizen/apply" method="POST" enctype="multipart/form-data">
+      
+      <!-- Service Selection -->
+      <div class="mb-3">
+        <label for="serviceSelect" class="form-label">Select Service</label>
+        <select id="serviceSelect" name="service_id" class="form-select" required>
+          <option value="">-- Select Service --</option>
+          <% services.forEach(s => { %>
+            <option value="<%= s.id %>" data-fee="<%= s.fee !== null ? s.fee : 0 %>">
+              <%= s.name %> <% if (s.fee && s.fee > 0) { %> - <%= Number(s.fee).toFixed(2) %> AF Fee <% } %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <!-- Fee -->
+      <div class="mb-3">
+        <label for="feeAmount" class="form-label">Fee Amount</label>
+        <input type="text" id="feeAmount" class="form-control" readonly value="0.00 AF">
+        <input type="hidden" id="feeAmountNumeric" name="fee_amount" value="0">
+        <input type="hidden" id="paymentStatus" name="payment_status" value="pending">
+      </div>
+
+      <!-- Upload Documents -->
+      <div class="mb-3">
+        <label for="documents" class="form-label">Upload Documents</label>
+        <input type="file" name="documents" id="documents" class="form-control" multiple>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Submit Request</button>
+    </form>
+  </div>
+
+  <!-- Payment Modal -->
+  <div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Payment Success</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center">
+          <p>Your payment was successful!</p>
+          <p>Fee Paid: <span id="paidAmount">0.00 AF</span></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-success" id="confirmPaymentBtn">Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const serviceSelect = document.getElementById('serviceSelect');
+  const feeAmountInput = document.getElementById('feeAmount');
+  const feeAmountNumeric = document.getElementById('feeAmountNumeric');
+  const paymentStatusInput = document.getElementById('paymentStatus');
+  const applyForm = document.getElementById('applyForm');
+  const paymentModal = new bootstrap.Modal(document.getElementById('paymentModal'));
+  const paidAmount = document.getElementById('paidAmount');
+  const confirmPaymentBtn = document.getElementById('confirmPaymentBtn');
+
+  // When user selects a service
+  serviceSelect.addEventListener('change', () => {
+    const selectedOption = serviceSelect.options[serviceSelect.selectedIndex];
+    const feeValue = parseFloat(selectedOption.dataset.fee || 0);
+
+    // Update visible + hidden fields
+    feeAmountInput.value = `${feeValue.toFixed(2)} AF`;
+    feeAmountNumeric.value = feeValue.toFixed(2);
+    paidAmount.textContent = `${feeValue.toFixed(2)} AF`;
+    paymentStatusInput.value = (feeValue > 0) ? 'pending' : 'paid';
+  });
+
+  //  When form is submitted
+  applyForm.addEventListener('submit', (e) => {
+    const fee = parseFloat(feeAmountNumeric.value || 0);
+
+    // If service has a fee, show modal first
+    if (fee > 0 && paymentStatusInput.value !== 'paid') {
+      e.preventDefault();
+      paymentModal.show();
+    }
+    // else: fee is 0, allow normal submit (free service)
+  });
+
+  //  When user confirms payment
+  confirmPaymentBtn.addEventListener('click', () => {
+    paymentStatusInput.value = 'paid';
+    paymentModal.hide();
+    applyForm.submit(); // Now send to backend
+  });
+</script>
+
+</body>
+</html>
